@@ -160,17 +160,15 @@ async function init() {
     initContinuousSpace();
     setArenaMode(arenaMode, false);
 
-    setLoaderStatus('Loading Python runtime… (this may take a moment)', 40);
-    await initPyodide();
-
-    setLoaderStatus('Ready!', 100);
-
-    // Initialize first file tab
+    // Initialize first file tab and UI immediately (Pyodide loads in background)
     createNewFile(true);
-    
     initEventListeners();
 
+    setLoaderStatus('Ready!', 100);
     showApp();
+
+    setStatus('Loading Python…', 'running');
+    initPyodide();
 }
 
 function setLoaderStatus(text, progress) {
@@ -2247,12 +2245,6 @@ async function initPyodide() {
         window.pyodide = pyodide;
         globalThis.pyodide = pyodide;
 
-        // Target for Pyodide Matplotlib rendering
-        document.pyodideMplTarget = document.getElementById('figure-canvas-container');
-
-        // Preload NumPy and Matplotlib in background so user scripts start instantly
-        pyodide.loadPackage(['numpy', 'matplotlib']).catch(e => console.warn('Preload deferred:', e));
-
         // Expose JS functions to Python via globalThis
         setupGlobalBridge();
 
@@ -2262,7 +2254,7 @@ async function initPyodide() {
         setStatusReady();
     } catch (err) {
         console.error('Pyodide init error:', err);
-        setLoaderStatus('⚠ Failed to load Python runtime. Check your connection.', 0);
+        setStatus('Python Error', 'error');
         appendToConsole('❌ Failed to initialize Python: ' + err.message, 'error');
     }
 }
@@ -2734,7 +2726,10 @@ visualizer = Visualizer()
 
 async function onRun() {
     if (isRunning) return;
-    if (currentLanguage === 'python' && !pyodide) return;
+    if (currentLanguage === 'python' && !pyodide) {
+        appendToConsole('⏳ Python runtime is still loading, please wait a few seconds and try again.', 'warning');
+        return;
+    }
 
     const code = editor.getValue();
     if (!code.trim()) {
