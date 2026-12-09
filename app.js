@@ -1529,6 +1529,18 @@ function renderContinuousCanvas() {
         }
 
         // Top-Down Autonomous Vehicle Sprite
+        if (cVehicle.collision) {
+            ctx.save();
+            ctx.strokeStyle = '#ef4444';
+            ctx.fillStyle = 'rgba(239, 68, 68, 0.25)';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.arc(vx, vy, 22, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+        }
+
         ctx.save();
         ctx.translate(vx, vy);
         ctx.rotate(-cVehicle.theta); // canvas Y is inverted
@@ -1727,8 +1739,9 @@ function updateTelemetryPanel(data) {
     if (data.status) {
         const statusEl = $('#tel-status');
         if (statusEl) {
+            const low = data.status.toLowerCase();
             statusEl.textContent = data.status;
-            statusEl.className = 'telemetry-status ' + (data.status.toLowerCase().includes('reach') ? 'done' : 'running');
+            statusEl.className = 'telemetry-status ' + (low.includes('collision') ? 'error' : (low.includes('reach') ? 'done' : 'running'));
         }
     }
 }
@@ -2427,8 +2440,10 @@ function setupGlobalBridge() {
         if (cVehicle) {
             cTravelledDist += Math.hypot(x - cVehicle.x, y - cVehicle.y);
         }
+        const hit = pointInObstacle(x, y, 0.4);
         cVehicle = {
             x, y, theta, steer, v, acc,
+            collision: hit,
             lookahead: hasLookahead ? { x: lx, y: ly } : null
         };
         if (cTrajectory.length === 0 || Math.hypot(x - cTrajectory[cTrajectory.length - 1].x, y - cTrajectory[cTrajectory.length - 1].y) >= 0.15) {
@@ -2437,9 +2452,15 @@ function setupGlobalBridge() {
         updateTelemetryPanel({
             x, y, theta, steer, v, acc,
             lookahead: hasLookahead ? [lx, ly] : null,
-            status, simTime, maxSpeed
+            status: hit ? 'Collision!' : status,
+            simTime, maxSpeed
         });
+        if (hit) {
+            renderContinuousCanvas();
+            return true;
+        }
         scheduleContinuousRender();
+        return false;
     };
     globalThis._cSetTelemetry = (obj) => {
         updateTelemetryPanel(obj);
@@ -2660,10 +2681,12 @@ class Visualizer:
         ly = float(lookahead[1]) if has_la else 0.0
         st = str(status) if status is not None else "Running"
         sim_t = float(sim_time) if sim_time is not None else 0.0
-        _cUpdateVehicle(
+        hit = bool(_cUpdateVehicle(
             float(x), float(y), float(theta), float(steer),
             float(v), float(acc), lx, ly, has_la, st, sim_t, float(max_speed)
-        )
+        ))
+        if hit:
+            raise RuntimeError(f"CollisionError: Vehicle hit an obstacle at ({float(x):.2f}, {float(y):.2f})")
 
     def set_telemetry(self, **kwargs):
         """Update telemetry panel values directly."""

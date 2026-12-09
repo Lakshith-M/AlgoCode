@@ -1591,6 +1591,12 @@ input:checked + .slider:before {
     border-color: rgba(34, 197, 94, 0.35);
 }
 
+.telemetry-status.error {
+    background: rgba(239, 68, 68, 0.2);
+    color: #f87171;
+    border-color: rgba(239, 68, 68, 0.45);
+}
+
 .telemetry-section {
     display: flex;
     flex-direction: column;
