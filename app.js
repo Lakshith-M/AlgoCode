@@ -1183,7 +1183,7 @@ function pointInObstacle(x, y, margin = 0) {
 
 function segmentIntersectsObstacle(x1, y1, x2, y2, margin = 0) {
     const dist = Math.hypot(x2 - x1, y2 - y1);
-    const step = Math.max(0.5, worldWidth * 0.008);
+    const step = Math.max(0.8, worldWidth * 0.012);
     const steps = Math.max(1, Math.ceil(dist / step));
     for (let s = 0; s <= steps; s++) {
         const t = s / steps;
@@ -1399,19 +1399,19 @@ function renderContinuousCanvas() {
         ctx.stroke();
     }
 
-    // Visited / Open / Closed nodes
+    // Visited / Open / Closed nodes (fast batched fillRect)
     const drawDots = (arr, color, r) => {
+        if (arr.length === 0) return;
         ctx.fillStyle = color;
+        const d = r * 2;
         for (let i = 0; i < arr.length; i++) {
             const [cx, cy] = worldToCanvas(arr[i].x, arr[i].y, size);
-            ctx.beginPath();
-            ctx.arc(cx, cy, r, 0, Math.PI * 2);
-            ctx.fill();
+            ctx.fillRect(cx - r, cy - r, d, d);
         }
     };
-    drawDots(cVisited, 'rgba(59, 130, 246, 0.45)', 2.4);
-    drawDots(cClosed, 'rgba(168, 85, 247, 0.5)', 2.4);
-    drawDots(cOpen, 'rgba(245, 158, 11, 0.8)', 2.8);
+    drawDots(cVisited, 'rgba(59, 130, 246, 0.5)', 2.2);
+    drawDots(cClosed, 'rgba(168, 85, 247, 0.55)', 2.2);
+    drawDots(cOpen, 'rgba(245, 158, 11, 0.85)', 2.6);
 
     // Extra lines
     for (const ln of cExtraLines) {
@@ -1546,10 +1546,6 @@ function renderContinuousCanvas() {
         ctx.closePath();
         ctx.fill();
 
-        // Soft drop shadow
-        ctx.shadowColor = 'rgba(56, 189, 248, 0.35)';
-        ctx.shadowBlur = 10;
-
         // Rear fixed wheels
         ctx.fillStyle = '#0f172a';
         ctx.strokeStyle = '#475569';
@@ -1592,7 +1588,6 @@ function renderContinuousCanvas() {
         ctx.quadraticCurveTo(-15.5, 0, -14, -7.5);
         ctx.closePath();
         ctx.fill();
-        ctx.shadowBlur = 0;
         ctx.stroke();
 
         // Windshield & cabin roof
@@ -2826,8 +2821,8 @@ async def _pyodide_loadPackage(packages, *args, **kwargs):
 pyodide.loadPackage = _pyodide_loadPackage
 `);
 
-    // 5. Only set loop guard for standard grid algorithms if not plotting
-    if (!usesPlotting) {
+    // 5. Only set loop guard for standard grid algorithms (sys.settrace slows continuous loops ~30x)
+    if (!usesPlotting && arenaMode !== 'continuous') {
         await pyodide.runPythonAsync(`
 def _infinite_loop_guard(frame, event, arg):
     if event == 'line':
@@ -3449,7 +3444,7 @@ function initEventListeners() {
                 eraseObstacleAt(pt.x, pt.y);
             } else if (cTool === 'brush' && cActiveStroke) {
                 const last = cActiveStroke.points[cActiveStroke.points.length - 1];
-                if (Math.hypot(pt.x - last.x, pt.y - last.y) >= worldWidth * 0.008) {
+                if (Math.hypot(pt.x - last.x, pt.y - last.y) >= worldWidth * 0.02) {
                     cActiveStroke.points.push(pt);
                     scheduleContinuousRender();
                 }
