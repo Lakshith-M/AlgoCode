@@ -3,3 +3,5 @@ node_modules/
 old_index.html
 *.pyc
 __pycache__/
+
+continuous_astar_bicycle.py

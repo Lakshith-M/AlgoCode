@@ -1045,11 +1045,36 @@ input:checked + .slider:before {
     /* height is set dynamically in JS to match cell size */
 }
 
-/* Active coords toggle button state */
-#btn-toggle-coords.active {
+/* Active coords and origin toggle button state */
+#btn-toggle-coords.active,
+#btn-toggle-origin.active {
     background: var(--accent-dim);
     color: var(--accent-hover);
     border-color: rgba(99, 102, 241, 0.3);
+}
+
+/* ─── Grid Wrapper & Origin Layout ─── */
+#grid-wrapper {
+    display: inline-flex;
+    flex-direction: column;
+}
+
+#grid-wrapper.origin-bottom-left #grid-row {
+    order: 1;
+}
+#grid-wrapper.origin-bottom-left #col-labels {
+    order: 2;
+    padding-top: 4px;
+    padding-bottom: 0;
+}
+
+#grid-wrapper.origin-top-left #col-labels {
+    order: 1;
+    padding-bottom: 4px;
+    padding-top: 0;
+}
+#grid-wrapper.origin-top-left #grid-row {
+    order: 2;
 }
 
 .cell {
@@ -1200,4 +1225,460 @@ input:checked + .slider:before {
 @keyframes shimmer {
     0% { background-position: -200% 0; }
     100% { background-position: 200% 0; }
+}
+
+/* ═══════════════════════════════════════════════════════
+   Matplotlib Figure Window (VS Code style Screen)
+   ═══════════════════════════════════════════════════════ */
+
+.figure-window {
+    position: fixed;
+    top: 75px;
+    right: 32px;
+    width: 640px;
+    height: 550px;
+    background: rgba(15, 23, 42, 0.94);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    border-radius: 12px;
+    box-shadow: 0 25px 60px rgba(0, 0, 0, 0.75), 0 0 35px rgba(56, 189, 248, 0.15);
+    display: flex;
+    flex-direction: column;
+    z-index: 9999;
+    overflow: hidden;
+    transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease, width 0.2s ease, height 0.2s ease;
+    animation: figurePopIn 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.figure-window.hidden {
+    display: none !important;
+}
+
+.figure-window.minimized {
+    top: auto !important;
+    bottom: 20px !important;
+    right: 24px !important;
+    width: 270px !important;
+    height: 40px !important;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+}
+
+.figure-window.minimized .figure-toolbar,
+.figure-window.minimized .figure-canvas-container,
+.figure-window.minimized .figure-coords {
+    display: none !important;
+}
+
+.figure-window.maximized {
+    top: 20px !important;
+    left: 20px !important;
+    right: 20px !important;
+    bottom: 20px !important;
+    width: auto !important;
+    height: auto !important;
+    border-radius: 12px;
+}
+
+@keyframes figurePopIn {
+    from {
+        opacity: 0;
+        transform: scale(0.92) translateY(12px);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+    }
+}
+
+.figure-titlebar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 14px;
+    background: rgba(30, 41, 59, 0.85);
+    border-bottom: 1px solid rgba(148, 163, 184, 0.15);
+    cursor: move;
+    user-select: none;
+}
+
+.figure-title-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.figure-icon {
+    color: #38bdf8;
+    display: flex;
+    align-items: center;
+}
+
+.figure-title {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #f1f5f9;
+    letter-spacing: 0.3px;
+    font-family: 'Inter', sans-serif;
+}
+
+.figure-coords {
+    font-size: 11px;
+    font-family: 'JetBrains Mono', monospace;
+    color: #94a3b8;
+    padding: 2px 8px;
+    background: rgba(15, 23, 42, 0.6);
+    border-radius: 4px;
+    border: 1px solid rgba(148, 163, 184, 0.12);
+}
+
+.figure-controls {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.fig-btn {
+    width: 26px;
+    height: 26px;
+    border-radius: 6px;
+    border: none;
+    background: transparent;
+    color: #94a3b8;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s ease;
+}
+
+.fig-btn:hover {
+    background: rgba(148, 163, 184, 0.18);
+    color: #f8fafc;
+}
+
+.fig-btn.fig-btn-close:hover {
+    background: #ef4444;
+    color: #ffffff;
+}
+
+.figure-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 14px;
+    background: rgba(15, 23, 42, 0.7);
+    border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+}
+
+.fig-tool-btn {
+    font-size: 11px;
+    font-weight: 500;
+    font-family: 'Inter', sans-serif;
+    color: #cbd5e1;
+    background: rgba(30, 41, 59, 0.7);
+    border: 1px solid rgba(148, 163, 184, 0.2);
+    border-radius: 5px;
+    padding: 4px 10px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.fig-tool-btn:hover {
+    background: rgba(56, 189, 248, 0.15);
+    color: #38bdf8;
+    border-color: rgba(56, 189, 248, 0.4);
+}
+
+.fig-tool-btn.active {
+    background: rgba(56, 189, 248, 0.2);
+    color: #38bdf8;
+    border-color: #38bdf8;
+}
+
+.fig-status-text {
+    margin-left: auto;
+    font-size: 11px;
+    color: #64748b;
+    font-family: 'JetBrains Mono', monospace;
+}
+
+.figure-canvas-container {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #090d16;
+    padding: 12px;
+    overflow: hidden;
+    position: relative;
+    width: 100%;
+    height: 100%;
+}
+
+.figure-canvas-container canvas,
+.figure-canvas-container img,
+.figure-canvas-container svg,
+.figure-canvas-container > div {
+    max-width: 100% !important;
+    max-height: 100% !important;
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: contain !important;
+    display: block !important;
+    margin: auto !important;
+    border-radius: 6px;
+    background: #ffffff;
+    box-shadow: 0 4px 24px rgba(0, 0, 0, 0.5);
+}
+
+.figure-canvas-container > div canvas {
+    max-width: 100% !important;
+    max-height: 100% !important;
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: contain !important;
+    display: block !important;
+    margin: auto !important;
+}
+
+#figure-canvas {
+    display: none !important;
+}
+
+
+/* ═══════════════════════════════════════════════════════
+   Continuous Space & Vehicle Telemetry Panel
+   ═══════════════════════════════════════════════════════ */
+
+.mode-switch {
+    display: inline-flex;
+    background: var(--bg-tertiary);
+    border: 1px solid var(--border-subtle);
+    border-radius: 6px;
+    padding: 2px;
+    margin-left: 10px;
+    gap: 2px;
+}
+
+.mode-btn {
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 9px;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    font-family: inherit;
+}
+
+.mode-btn:hover {
+    color: var(--text-primary);
+}
+
+.mode-btn.active {
+    background: var(--accent);
+    color: #fff;
+    box-shadow: 0 1px 4px rgba(59, 130, 246, 0.35);
+}
+
+.cursor-coords-badge {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--text-secondary);
+    background: var(--bg-tertiary);
+    border: 1px solid var(--border-subtle);
+    padding: 3px 8px;
+    border-radius: 4px;
+    min-width: 112px;
+    text-align: center;
+}
+
+.rect-swatch {
+    background: var(--cell-wall);
+    border: 1px solid #94a3b8;
+    border-radius: 1px;
+}
+
+.circle-swatch {
+    background: var(--cell-wall);
+    border: 1px solid #94a3b8;
+    border-radius: 50%;
+}
+
+.legend-vehicle {
+    background: #38bdf8;
+    box-shadow: 0 0 6px rgba(56, 189, 248, 0.6);
+}
+
+.legend-lookahead {
+    background: #22c55e;
+    border-radius: 50%;
+}
+
+#continuous-container {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 14px;
+    position: relative;
+    min-width: 0;
+    min-height: 0;
+    background: radial-gradient(circle at center, rgba(30, 41, 59, 0.25) 0%, transparent 75%);
+}
+
+#continuous-canvas {
+    display: block;
+    border-radius: 8px;
+    border: 1px solid var(--border-default);
+    background: #0b1120;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.45);
+    cursor: crosshair;
+    touch-action: none;
+}
+
+/* ─── Telemetry Sidebar ─── */
+#telemetry-panel {
+    width: 204px;
+    flex-shrink: 0;
+    background: var(--bg-secondary);
+    border-left: 1px solid var(--border-subtle);
+    display: flex;
+    flex-direction: column;
+    padding: 14px 12px;
+    gap: 12px;
+    overflow-y: auto;
+}
+
+.telemetry-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border-subtle);
+}
+
+.telemetry-title {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-secondary);
+}
+
+.telemetry-status {
+    font-size: 10px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: rgba(100, 116, 139, 0.2);
+    color: #94a3b8;
+    border: 1px solid rgba(148, 163, 184, 0.2);
+}
+
+.telemetry-status.running {
+    background: rgba(56, 189, 248, 0.15);
+    color: #38bdf8;
+    border-color: rgba(56, 189, 248, 0.35);
+}
+
+.telemetry-status.done {
+    background: rgba(34, 197, 94, 0.15);
+    color: #4ade80;
+    border-color: rgba(34, 197, 94, 0.35);
+}
+
+.telemetry-section {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+}
+
+.telemetry-divider {
+    height: 1px;
+    background: var(--border-subtle);
+    margin: 2px 0;
+}
+
+.telemetry-metric {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.metric-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 6px;
+}
+
+.metric-label {
+    font-size: 11px;
+    color: var(--text-muted);
+    font-weight: 500;
+}
+
+.metric-value {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.metric-value.acc-pos {
+    color: #4ade80;
+}
+
+.metric-value.acc-neg {
+    color: #f87171;
+}
+
+.metric-bar-bg {
+    width: 100%;
+    height: 5px;
+    background: var(--bg-tertiary);
+    border-radius: 999px;
+    overflow: hidden;
+}
+
+.metric-bar-fill {
+    height: 100%;
+    border-radius: 999px;
+    transition: width 0.06s linear;
+}
+
+.speed-bar {
+    background: linear-gradient(90deg, #3b82f6, #38bdf8);
+}
+
+.steer-bar-bg {
+    position: relative;
+    width: 100%;
+    height: 6px;
+    background: var(--bg-tertiary);
+    border-radius: 999px;
+    overflow: hidden;
+}
+
+.steer-bar-center {
+    position: absolute;
+    left: 50%;
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    background: var(--border-default);
+    z-index: 2;
+}
+
+.steer-bar-fill {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    background: #f59e0b;
+    border-radius: 999px;
+    transition: left 0.05s linear, width 0.05s linear;
 }

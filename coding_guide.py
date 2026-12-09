@@ -20,9 +20,14 @@
 #
 #    Reading the grid:
 #      grid       = visualizer.get_grid()       # 2D list: 0=empty, 1=wall
-#      start      = visualizer.get_start()      # (row, col) tuple
-#      goal       = visualizer.get_goal()       # (row, col) tuple
+#      start      = visualizer.get_start()      # (x, y) if Bottom-Left, (row, col) if Top-Left
+#      goal       = visualizer.get_goal()       # (x, y) if Bottom-Left, (row, col) if Top-Left
 #      rows, cols = visualizer.get_grid_size()  # dimensions
+#      origin     = visualizer.get_origin()     # 'bottom-left' or 'top-left'
+#
+#    Origin Modes (toggle via the toolbar button):
+#      • Bottom-Left (Cartesian): (0,0) is at bottom-left; coordinates are (x, y)
+#      • Top-Left (Matrix):       (0,0) is at top-left;    coordinates are (row, col)
 #
 #    Coloring cells:
 #      visualizer.visit(node)       # Blue    — "I looked at this node"
@@ -37,7 +42,7 @@
 #
 #
 #  IMPORTANT RULES:
-#    1. A 'node' is always a tuple: (row, col)
+#    1. A 'node' is a coordinate tuple matching the chosen origin mode
 #    2. You MUST use 'await' before sleep() and move_robot()
 #    3. Without sleep() calls, all cells update at once (too fast to see)
 #    4. print() output appears in the Console panel below the editor

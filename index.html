@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="styles.css?v=3">
+    <link rel="stylesheet" href="styles.css?v=9">
 </head>
 <body>
 
@@ -122,29 +122,49 @@
                 <div class="panel-header viz-header">
                     <div class="panel-title-group">
                         <span class="panel-icon">◎</span>
-                        <span class="panel-title">Visualization Arena</span>
+                        <span class="panel-title">Arena</span>
                     </div>
-                    <div class="viz-controls">
-                        <div class="control-group">
-                            <label class="select-label" for="grid-size">Grid</label>
-                            <select id="grid-size" class="select-input">
-                                <option value="15">15 × 15</option>
-                                <option value="21">21 × 21</option>
-                                <option value="25" selected>25 × 25</option>
-                                <option value="31">31 × 31</option>
-                                <option value="41">41 × 41</option>
-                            </select>
-                        </div>
-                        <div class="toolbar-divider"></div>
-                        <label class="toggle-switch" title="Enable Weighted Grid Terrain">
-                            <input type="checkbox" id="btn-toggle-weights">
-                            <span class="slider"></span>
-                        </label>
-                        <span style="font-size: 11px; font-weight: 600; color: var(--text-muted); text-transform: uppercase;">Add Weights</span>
+                    <div class="viz-controls" id="continuous-header-controls">
+                        <select id="world-size" class="select-input" title="World Dimensions">
+                            <option value="50">50 × 50 m</option>
+                            <option value="100" selected>100 × 100 m</option>
+                            <option value="150">150 × 150 m</option>
+                            <option value="200">200 × 200 m</option>
+                        </select>
+                        <span id="cursor-world-coords" class="cursor-coords-badge">X: --, Y: --</span>
                     </div>
                 </div>
 
-                <div class="viz-toolbar">
+                <!-- Continuous Mode Toolbar -->
+                <div class="viz-toolbar" id="continuous-toolbar">
+                    <div class="tool-group" id="continuous-tool-group">
+                        <button class="btn btn-tool active" data-ctool="brush" title="Draw freehand obstacle">
+                            <span class="tool-swatch wall-swatch"></span>Brush
+                        </button>
+                        <button class="btn btn-tool" data-ctool="rect" title="Drag to draw rectangle obstacle">
+                            <span class="tool-swatch rect-swatch"></span>Rect
+                        </button>
+                        <button class="btn btn-tool" data-ctool="circle" title="Drag to draw circle obstacle">
+                            <span class="tool-swatch circle-swatch"></span>Circle
+                        </button>
+                        <button class="btn btn-tool" data-ctool="erase" title="Click or drag to erase obstacles">
+                            <span class="tool-swatch erase-swatch"></span>Erase
+                        </button>
+                        <button class="btn btn-tool" data-ctool="start" title="Click to place Start point">
+                            <span class="tool-swatch start-swatch"></span>Start
+                        </button>
+                        <button class="btn btn-tool" data-ctool="goal" title="Click to place Goal point">
+                            <span class="tool-swatch goal-swatch"></span>Goal
+                        </button>
+                    </div>
+                    <div class="toolbar-spacer" style="flex: 1;"></div>
+                    <button id="btn-random-obstacles" class="btn btn-ghost" title="Generate random obstacles">Random</button>
+                    <button id="btn-clear-continuous" class="btn btn-ghost" title="Clear all obstacles">Clear</button>
+                    <button id="btn-toggle-cgrid" class="btn btn-ghost active" title="Toggle reference gridlines">Grid</button>
+                </div>
+
+                <!-- Grid Mode Toolbar (hidden) -->
+                <div class="viz-toolbar hidden" id="grid-toolbar">
                     <div class="tool-group" id="tool-group">
                         <button class="btn btn-tool active" data-tool="wall" title="Draw walls">
                             <span class="tool-swatch wall-swatch"></span>Wall
@@ -173,9 +193,20 @@
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"/><line x1="12" y1="3" x2="12" y2="21"/><polyline points="19 9 21 12 19 15"/><polyline points="9 5 12 3 15 5"/></svg>
                         Coords
                     </button>
+                    <button id="btn-toggle-origin" class="btn btn-ghost" title="Toggle Coordinate Origin: Bottom-Left (0,0) vs Top-Left (0,0)">
+                        <svg id="origin-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M4 4v16h16" />
+                            <circle cx="4" cy="20" r="2.5" fill="currentColor" />
+                        </svg>
+                        <span id="origin-label">(0,0) Bottom-Left</span>
+                    </button>
                 </div>
                 <div id="viz-content" style="display: flex; flex: 1; min-height: 0; overflow: hidden;">
-                    <div id="grid-container" style="flex: 1;">
+                    <div id="continuous-container" style="flex: 1;">
+                        <canvas id="continuous-canvas"></canvas>
+                    </div>
+
+                    <div id="grid-container" class="hidden" style="flex: 1;">
                         <div id="grid-wrapper">
                             <div id="col-labels" class="axis-labels col-labels hidden"></div>
                             <div id="grid-row">
@@ -228,26 +259,80 @@
                             <input type="number" id="weight-val-5" class="weight-input" value="10" min="1" max="99" title="Edit Water Weight">
                         </div>
                     </div>
-                </div>
+                    <!-- Vehicle Telemetry Side Panel -->
+                    <aside id="telemetry-panel">
+                        <div class="telemetry-header">
+                            <span class="telemetry-title">Telemetry</span>
+                            <span class="telemetry-status" id="tel-status">Idle</span>
+                        </div>
 
-                <div id="legend">
-                    <div class="legend-item"><span class="legend-swatch legend-empty"></span>Empty</div>
-                    <div class="legend-item"><span class="legend-swatch legend-wall"></span>Wall</div>
-                    <div class="legend-item"><span class="legend-swatch legend-start"></span>Start</div>
-                    <div class="legend-item"><span class="legend-swatch legend-goal"></span>Goal</div>
-                    <div class="legend-item"><span class="legend-swatch legend-visited"></span>Visited</div>
-                    <div class="legend-item"><span class="legend-swatch legend-open"></span>Open</div>
-                    <div class="legend-item"><span class="legend-swatch legend-closed"></span>Closed</div>
-                    <div class="legend-item"><span class="legend-swatch legend-path"></span>Path</div>
+                        <div class="telemetry-section">
+                            <div class="telemetry-metric">
+                                <div class="metric-row">
+                                    <span class="metric-label">Speed (V)</span>
+                                    <span class="metric-value" id="tel-speed">0.00 m/s</span>
+                                </div>
+                                <div class="metric-bar-bg">
+                                    <div class="metric-bar-fill speed-bar" id="tel-speed-bar" style="width: 0%;"></div>
+                                </div>
+                            </div>
+
+                            <div class="telemetry-metric">
+                                <div class="metric-row">
+                                    <span class="metric-label">Accel (a)</span>
+                                    <span class="metric-value" id="tel-acc">0.00 m/s²</span>
+                                </div>
+                            </div>
+
+                            <div class="telemetry-metric">
+                                <div class="metric-row">
+                                    <span class="metric-label">Steer (δ)</span>
+                                    <span class="metric-value" id="tel-steer">0.0°</span>
+                                </div>
+                                <div class="steer-bar-bg">
+                                    <div class="steer-bar-center"></div>
+                                    <div class="steer-bar-fill" id="tel-steer-bar" style="left: 50%; width: 0%;"></div>
+                                </div>
+                            </div>
+
+                            <div class="telemetry-metric">
+                                <div class="metric-row">
+                                    <span class="metric-label">Heading (θ)</span>
+                                    <span class="metric-value" id="tel-heading">0.0°</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="telemetry-divider"></div>
+
+                        <div class="telemetry-section">
+                            <div class="telemetry-metric">
+                                <div class="metric-row">
+                                    <span class="metric-label">Position</span>
+                                    <span class="metric-value mono" id="tel-pos">(0.0, 0.0)</span>
+                                </div>
+                            </div>
+                            <div class="telemetry-metric">
+                                <div class="metric-row">
+                                    <span class="metric-label">Goal Dist</span>
+                                    <span class="metric-value" id="tel-goal-dist">-- m</span>
+                                </div>
+                            </div>
+                            <div class="telemetry-metric">
+                                <div class="metric-row">
+                                    <span class="metric-label">Sim Time</span>
+                                    <span class="metric-value" id="tel-sim-time">0.00 s</span>
+                                </div>
+                            </div>
+                        </div>
+                    </aside>
                 </div>
             </section>
         </main>
-    </div>
-
     <!-- ═══ External Libraries ═══ -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/ace/1.32.2/ace.js" crossorigin="anonymous"></script>
     <script src="https://cdn.jsdelivr.net/pyodide/v0.25.0/full/pyodide.js" crossorigin="anonymous"></script>
     <script src="JSCPP.es5.min.js"></script>
-    <script src="app.js?v=4"></script>
+    <script src="app.js?v=21"></script>
 </body>
 </html>
